@@ -21,7 +21,7 @@ ese rol reciben 403 Forbidden.
 
 Parámetro de ruta
 -----------------
-- id: ID de MongoDB válido que debe corresponder a un usuario existente.
+- id: entero positivo que debe corresponder a un usuario existente.
 
 La autenticación y autorización se ejecutan antes de validar el parámetro.
 Por lo tanto, un token ausente o inválido puede producir 401, y un usuario
@@ -38,19 +38,18 @@ Estado HTTP: 200 OK
     "correo": "usuario@example.com",
     "rol": "USER_ROLE",
     "estado": false,
-    "uid": "651a2f9b8c1234567890abcd"
+    "uid": 12
   },
   "usuarioAutenticado": {
     "nombre": "Administrador",
     "correo": "admin@example.com",
     "rol": "ADMIN_ROLE",
     "estado": true,
-    "uid": "651a1a1a1a1a1a1a1a1a1a01"
+    "uid": 1
   }
 }
 
-El controlador solicita el documento actualizado a findByIdAndUpdate, por lo
-que usuario refleja estado false.
+El controlador guarda estado false en MySQL y devuelve el usuario actualizado.
 
 Errores
 -------

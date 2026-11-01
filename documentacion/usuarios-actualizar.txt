@@ -6,12 +6,12 @@ Endpoint
 Método: PUT
 Ruta:   /api/usuarios/:id
 
-Actualiza un usuario por su ID de MongoDB. Actualmente no requiere
+Actualiza un usuario por su ID entero de MySQL. Actualmente no requiere
 autenticación ni autorización.
 
 Parámetro de ruta
 -----------------
-- id: ID de MongoDB válido que debe corresponder a un usuario existente.
+- id: entero positivo que debe corresponder a un usuario existente.
 
 Cuerpo de la petición
 ---------------------
@@ -19,6 +19,7 @@ Content-Type: application/json
 
 {
   "nombre": "Nombre actualizado",
+  "apellido": "Apellido actualizado",
   "correo": "nuevo@example.com",
   "rol": "USER_ROLE",
   "password": "nueva-clave"
@@ -28,14 +29,15 @@ Validaciones y comportamiento
 -----------------------------
 - El ID debe ser válido; si el usuario no existe, responde 404.
 - rol es obligatorio y debe ser USER_ROLE, ADMIN_ROLE o VENTAS_ROLE; además,
-  debe estar registrado en la colección de roles.
+  debe estar registrado en la tabla roles.
 - No se validan de forma general los demás campos del cuerpo.
-- Si se envían nombre, correo o password, deben cumplir sus validaciones de
-  tipo; password debe tener al menos 6 caracteres.
-- _id, google y __v se descartan. Si password contiene un valor, se cifra con
+- Si se envían nombre o apellido, deben ser cadenas no vacías; si se envían
+  correo o password, deben cumplir sus validaciones de tipo; password debe
+  tener al menos 6 caracteres.
+- id, uid y google se descartan. Si password contiene un valor, se cifra con
   bcryptjs antes de actualizar.
-- Los demás campos enviados se pasan a findByIdAndUpdate con validadores
-  del esquema de Mongoose activados.
+- role_id se actualiza a partir del rol indicado; los demás campos permitidos
+  se persisten en MySQL.
 - Actualmente no se exige rol ADMIN_ROLE ni se comprueba quién hace el cambio.
 
 Respuesta
@@ -46,15 +48,16 @@ Estado HTTP: 200 OK
   "msg": "Usuario actualizado exitosamente",
   "usuario": {
     "nombre": "Nombre actualizado",
+    "apellido": "Apellido actualizado",
     "correo": "nuevo@example.com",
     "rol": "USER_ROLE",
     "estado": true,
     "google": false,
-    "uid": "651a2f9b8c1234567890abcd"
+    "uid": 12
   }
 }
 
-La respuesta contiene el documento actualizado. password, _id y __v no se
+La respuesta contiene el usuario actualizado. password y role_id no se
 incluyen en su JSON.
 
 Errores

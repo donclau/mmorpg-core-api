@@ -7,24 +7,16 @@ class Server{
 
     constructor(){
         this.app = express();
-        this.port = process.env.PORT;
+        this.port = process.env.PORT || 8080;
 
         this.usuariosPath = "/api/usuarios";
         this.authPath = "/api/auth";
-        this.productosPath = "/api/productos";
-
-        // Conectar a base de datos
-        this.conectarDB();
 
         // Middlewares: una funcion que se ejecuta antes de llamar el controlador o seguir con las ejecuciones de las peticinoes
         this.middlewares();
 
         // Rutas de mi aplicacion
         this.routes();
-    }
-
-    async conectarDB(){
-        await dbConection();
     }
 
     middlewares(){
@@ -43,16 +35,20 @@ class Server{
 
         this.app.use(this.usuariosPath, require("../routes/usuarios"));
 
-        this.app.use(this.productosPath, require("../routes/productos"));
-
         this.app.use(notFound);
         this.app.use(manejarErrores);
     }
 
-    listen(){
-        this.app.listen(this.port, () => {
-            console.log("Servidor corriendo en puerto:", this.port)
-        })
+    async listen(){
+        try {
+            await dbConection();
+            this.app.listen(this.port, () => {
+                console.log("mmorpg-core-api escuchando en puerto:", this.port);
+            });
+        } catch (error) {
+            console.error(error);
+            process.exitCode = 1;
+        }
     }
 
 }

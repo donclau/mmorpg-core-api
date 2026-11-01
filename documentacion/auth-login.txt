@@ -28,8 +28,8 @@ Validaciones y comportamiento
 - El JWT se firma con SECRETORPRIVATEKEY y vence a las 4 horas.
 - El acceso no depende del rol; las rutas protegidas verifican permisos por
   separado.
-- El modelo de usuario omite password, _id y __v en su representación JSON;
-  expone el identificador como uid.
+- La respuesta omite password y role_id; expone el identificador entero como
+  uid.
 
 Respuesta exitosa
 -----------------
@@ -42,7 +42,7 @@ Estado HTTP: 200 OK
     "rol": "USER_ROLE",
     "estado": true,
     "google": false,
-    "uid": "651a2f9b8c1234567890abcd"
+    "uid": 12
   },
   "token": "<jwt>"
 }

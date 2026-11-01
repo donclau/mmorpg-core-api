@@ -6,12 +6,13 @@ const Role = require("../models/role");
 const usuariosGet = async (req, res, next) => {
   try {
     const { limite = 5, desde = 0 } = req.query;
-    const query = { estado: true };
-
-    const [total, usuarios] = await Promise.all([
-      Usuario.countDocuments(query),
-      Usuario.find(query).skip(Number(desde)).limit(Number(limite)),
-    ]);
+    const { count: total, rows: usuarios } = await Usuario.findAndCountAll({
+      where: { estado: true },
+      include: [{ model: Role, as: "role", attributes: ["rol"] }],
+      offset: Number(desde),
+      limit: Number(limite),
+      order: [["id", "ASC"]],
+    });
 
     return res.status(200).json({
       total,
@@ -24,17 +25,17 @@ const usuariosGet = async (req, res, next) => {
 
 const usuariosPost = async (req, res, next) => {
   try {
-    const { nombre, correo, password, rol } = req.body;
+    const { nombre, apellido, correo, password, rol } = req.body;
 
-    const rolExiste = await Role.exists({ rol });
-    if (!rolExiste) {
+    const role = await Role.findOne({ where: { rol } });
+    if (!role) {
       return res.status(400).json({
         ok: false,
         msg: "El rol indicado no está registrado",
       });
     }
 
-    const correoExiste = await Usuario.exists({ correo });
+    const correoExiste = await Usuario.findOne({ where: { correo } });
     if (correoExiste) {
       return res.status(409).json({
         ok: false,
@@ -43,12 +44,19 @@ const usuariosPost = async (req, res, next) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const usuario = await Usuario.create({
+    const creado = await Usuario.create({
       nombre,
+      apellido,
       correo,
       password: passwordHash,
-      rol,
+      roleId: role.id,
     });
+    const usuario = await Usuario.findByPk(creado.id, {
+      include: [{ model: Role, as: "role", attributes: ["rol"] }],
+    });
+    if (!usuario) {
+      throw new Error("No se pudo recuperar el usuario recién creado.");
+    }
 
     return res.status(201).json({
       msg: "Usuario creado exitosamente",
@@ -62,12 +70,19 @@ const usuariosPost = async (req, res, next) => {
 const usuariosDelete = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const usuario = await Usuario.findByIdAndUpdate(
-      id,
-      { estado: false },
-      { new: true, runValidators: true },
-    );
+    const usuarioExistente = await Usuario.findByPk(id);
 
+    if (!usuarioExistente) {
+      return res.status(404).json({
+        ok: false,
+        msg: "Usuario no encontrado",
+      });
+    }
+
+    await usuarioExistente.update({ estado: false });
+    const usuario = await Usuario.findByPk(id, {
+      include: [{ model: Role, as: "role", attributes: ["rol"] }],
+    });
     if (!usuario) {
       return res.status(404).json({
         ok: false,
@@ -88,10 +103,10 @@ const usuariosDelete = async (req, res, next) => {
 const usuariosPut = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { _id, password, google, __v, ...resto } = req.body;
+    const { id: ignoredId, uid, password, google, rol, ...resto } = req.body;
 
-    const rolExiste = await Role.exists({ rol: resto.rol });
-    if (!rolExiste) {
+    const role = await Role.findOne({ where: { rol } });
+    if (!role) {
       return res.status(400).json({
         ok: false,
         msg: "El rol indicado no está registrado",
@@ -102,11 +117,20 @@ const usuariosPut = async (req, res, next) => {
       resto.password = await bcrypt.hash(password, 10);
     }
 
-    const usuario = await Usuario.findByIdAndUpdate(id, resto, {
-      new: true,
-      runValidators: true,
-    });
+    resto.roleId = role.id;
+    const usuarioExistente = await Usuario.findByPk(id);
 
+    if (!usuarioExistente) {
+      return res.status(404).json({
+        ok: false,
+        msg: "Usuario no encontrado",
+      });
+    }
+
+    await usuarioExistente.update(resto);
+    const usuario = await Usuario.findByPk(id, {
+      include: [{ model: Role, as: "role", attributes: ["rol"] }],
+    });
     if (!usuario) {
       return res.status(404).json({
         ok: false,

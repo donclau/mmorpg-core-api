@@ -1,7 +1,7 @@
-const mongoose = require("mongoose");
 const jwt = require("jsonwebtoken");
 
 const Usuario = require("../models/usuario");
+const Role = require("../models/role");
 
 // 401 unauthorized
 
@@ -38,19 +38,20 @@ const validarJWT = async (req, res, next) => {
             algorithms: ["HS256"]
         });
 
-        if (
-            !payload ||
-            typeof payload !== "object" ||
-            typeof payload.uid !== "string" ||
-            !mongoose.isValidObjectId(payload.uid)
-        ) {
+        const rawUid = payload && typeof payload === "object" ? payload.uid : undefined;
+        const numericUid = typeof rawUid === "number"
+            ? rawUid
+            : typeof rawUid === "string" && /^\d+$/.test(rawUid)
+                ? Number(rawUid)
+                : NaN;
+        if (!Number.isSafeInteger(numericUid) || numericUid < 1) {
             return res.status(401).json({
                 ok: false,
                 msg: "Token no valido"
             });
         }
 
-        uid = payload.uid;
+        uid = numericUid;
     } catch (error) {
         if (error instanceof jwt.TokenExpiredError) {
             return res.status(401).json({ ok: false, msg: "Token expirado" });
@@ -67,7 +68,9 @@ const validarJWT = async (req, res, next) => {
     }
 
     try {
-        const usuario = await Usuario.findById(uid);
+        const usuario = await Usuario.findByPk(uid, {
+            include: [{ model: Role, as: "role", attributes: ["rol"] }],
+        });
 
         if (!usuario || !usuario.estado) {
             return res.status(401).json({

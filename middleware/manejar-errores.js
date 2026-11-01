@@ -1,4 +1,8 @@
-const mongoose = require("mongoose");
+const {
+  UniqueConstraintError,
+  ValidationError,
+  ForeignKeyConstraintError,
+} = require("sequelize");
 
 const notFound = (req, res) => {
   return res.status(404).json({
@@ -16,16 +20,19 @@ const manejarErrores = (error, req, res, next) => {
   let msg = "Error interno del servidor";
   let detalles;
 
-  if (error.type === "entity.parse.failed" || error instanceof mongoose.Error.CastError) {
+  if (error.type === "entity.parse.failed") {
     status = 400;
     msg = "La solicitud contiene datos inválidos";
-  } else if (error instanceof mongoose.Error.ValidationError) {
+  } else if (error instanceof UniqueConstraintError || error.code === "ER_DUP_ENTRY") {
+    status = 409;
+    msg = "Ya existe un registro con esos datos";
+  } else if (error instanceof ValidationError) {
     status = 400;
     msg = "Error de validación";
     detalles = Object.values(error.errors).map(({ message }) => message);
-  } else if (error.code === 11000) {
-    status = 409;
-    msg = "Ya existe un registro con esos datos";
+  } else if (error instanceof ForeignKeyConstraintError) {
+    status = 400;
+    msg = "La solicitud referencia un registro inexistente";
   } else if (Number.isInteger(error.status) && error.status >= 400 && error.status < 500) {
     status = error.status;
     msg = status === 413

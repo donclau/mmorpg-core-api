@@ -1,29 +1,23 @@
-const mongoose = require("mongoose");
+require("dotenv").config();
 
-async function testMongo() {
-  mongoose.set("strictQuery", false);
+const Role = require("./models/role");
+const { dbConection, sequelize } = require("./database/config");
 
-  await mongoose.connect("mongodb://localhost:27017/Clientes");
+const roles = ["ADMIN_ROLE", "USER_ROLE", "VENTAS_ROLE"];
 
-  const User = mongoose.model("Role", {
-    rol: {
-      type: String,
-    },
-  });
-
+const crearRoles = async () => {
   try {
-    await User.insertMany([
-      { rol: "ADMIN_ROLE" },
-      { rol: "USER_ROLE" },
-      { rol: "VENTAS_ROLE" },
-    ]);
-
-    console.log("Data inserted");
-  } catch (error) {
-    console.log(error);
+    await dbConection();
+    for (const rol of roles) {
+      await Role.findOrCreate({ where: { rol } });
+    }
+    console.log("Roles iniciales creados o ya existentes.");
+  } finally {
+    await sequelize.close();
   }
+};
 
-  await mongoose.disconnect();
-}
-
-testMongo();
+crearRoles().catch((error) => {
+  console.error("No se pudieron crear los roles:", error);
+  process.exitCode = 1;
+});

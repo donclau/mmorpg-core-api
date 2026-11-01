@@ -13,7 +13,8 @@ Cuerpo de la petición
 Content-Type: application/json
 
 {
-  "nombre": "Nombre Apellido",
+  "nombre": "Nombre",
+  "apellido": "Apellido",
   "correo": "usuario@example.com",
   "password": "secreto123",
   "rol": "USER_ROLE"
@@ -23,9 +24,10 @@ Validaciones
 ------------
 - correo debe tener formato de email.
 - nombre debe ser una cadena no vacía.
+- apellido debe ser una cadena no vacía.
 - password debe tener al menos 6 caracteres.
 - rol debe ser USER_ROLE, ADMIN_ROLE o VENTAS_ROLE y estar registrado en la
-  colección de roles.
+  tabla roles.
 - Las validaciones fallidas responden 400 Bad Request e incluyen los errores
   de express-validator.
 - correo es único en la base de datos; una colisión al persistir responde
@@ -41,17 +43,22 @@ La creación responde 201 Created.
 {
   "msg": "Usuario creado exitosamente",
   "usuario": {
-    "nombre": "Nombre Apellido",
+    "nombre": "Nombre",
+    "apellido": "Apellido",
     "correo": "usuario@example.com",
     "rol": "USER_ROLE",
     "estado": true,
     "google": false,
-    "uid": "651a2f9b8c1234567890abcd"
+    "uid": 12
   }
 }
 
-La representación JSON del modelo omite password, _id y __v; expone el ID
+La representación JSON omite password y role_id; expone el ID entero de MySQL
 como uid.
+
+Al iniciar la API, se agrega automáticamente la columna `apellido` a tablas
+`usuarios` existentes que aún no la tengan. Los usuarios ya registrados
+conservarán `apellido` como NULL hasta que se actualice su dato.
 
 Errores
 -------

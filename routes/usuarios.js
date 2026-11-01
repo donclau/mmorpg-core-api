@@ -37,13 +37,19 @@ router.get('/', [
 ], usuariosGet);
 
 router.put('/:id', [
-    check("id", "No es un ID valido").isMongoId(),
+    check("id", "El ID debe ser un entero positivo").isInt({ min: 1 }),
     check("nombre")
         .optional()
         .isString()
         .trim()
         .notEmpty()
         .withMessage("nombre debe ser una cadena no vacía"),
+    check("apellido")
+        .optional()
+        .isString()
+        .trim()
+        .notEmpty()
+        .withMessage("apellido debe ser una cadena no vacía"),
     check("correo")
         .optional()
         .isEmail()
@@ -60,6 +66,7 @@ router.put('/:id', [
 router.post('/', [
     check("correo", "El correo no es valido").isEmail(),
     check("nombre", "El nombre es obligatorio").isString().trim().notEmpty(),
+    check("apellido", "El apellido es obligatorio").isString().trim().notEmpty(),
     check("password", "La password debe tener al menos 6 caracteres")
         .isString()
         .isLength({min:6}),
@@ -67,11 +74,11 @@ router.post('/', [
     validarCampos,
 ],  usuariosPost);
 
-//Se recibe el ID (Mongo) como segmento del URL
+// Se recibe el ID numérico como segmento de la URL.
 router.delete('/:id', [  
     validarJWT,
     esAdminRole,
-    check("id", "No es un ID valido").isMongoId(),
+    check("id", "El ID debe ser un entero positivo").isInt({ min: 1 }),
     validarCampos,
 ], usuariosDelete);
 

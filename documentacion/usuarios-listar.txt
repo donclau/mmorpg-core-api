@@ -29,18 +29,21 @@ Estado HTTP: 200 OK.
   "total": 42,
   "usuarios": [
     {
-      "nombre": "Nombre Apellido",
+      "nombre": "Nombre",
+      "apellido": "Apellido",
       "correo": "usuario@example.com",
       "rol": "USER_ROLE",
       "estado": true,
       "google": false,
-      "uid": "651a2f9b8c1234567890abcd"
+      "uid": 12
     }
   ]
 }
 
-El modelo omite password, _id y __v del JSON y presenta el identificador
-como uid. Si no hay usuarios activos, devuelve total 0 y un arreglo vacío.
+La respuesta omite password y role_id y presenta el identificador entero como
+uid. Si no hay usuarios activos, devuelve total 0 y un arreglo vacío.
+Los usuarios creados antes de incorporar el campo apellido pueden devolverlo
+como null.
 
 Errores
 -------

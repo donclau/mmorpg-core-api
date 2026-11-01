@@ -1,8 +1,9 @@
 require("dotenv").config();
 
 const bcrypt = require("bcryptjs");
-const mongoose = require("mongoose");
+const Role = require("./models/role");
 const Usuario = require("./models/usuario");
+const { dbConection, sequelize } = require("./database/config");
 
 const nombres = [
   "Agustina", "Alejandro", "Camila", "Diego", "Florencia", "Gabriel",
@@ -10,6 +11,17 @@ const nombres = [
   "Valentina", "Benjamin", "Catalina", "Facundo", "Julieta", "Lautaro",
   "Renata", "Santiago", "Daniela", "Eduardo", "Fernanda", "Joaquin",
   "Mariana", "Pablo", "Paola", "Rodrigo", "Sebastian", "Thiago",
+  "Ariana", "Bautista", "Candela", "Dante", "Emilia", "Franco",
+  "Guadalupe", "Ignacio", "Josefina", "Kevin", "Lola", "Martina",
+  "Nahuel", "Olivia", "Pedro", "Rocio", "Salvador", "Tiziana",
+  "Ulises", "Victoria", "Abril", "Bruno", "Clara", "Dario",
+  "Elena", "Felipe", "Greta", "Hugo", "Ines", "Juan", "Kiara",
+  "Leon", "Mora", "Noelia", "Octavio", "Pilar", "Ramiro", "Selena",
+  "Valentin", "Zoe", "Alma", "Baltasar", "Ciro", "Delfina", "Esteban",
+  "Francesca", "Gonzalo", "Helena", "Ismael", "Jazmin", "Lorenzo",
+  "Malena", "Nina", "Oriana", "Patricio", "Rita", "Santino",
+  "Trinidad", "Uma", "Violeta", "Adrian", "Bianca", "Cesar",
+  "Dolores", "Elias", "Fabiola", "Gael", "Irina", "Leandro", "Micaela",
 ];
 
 const apellidos = [
@@ -18,39 +30,50 @@ const apellidos = [
   "Morales", "Perez", "Quispe", "Ramirez", "Rojas", "Romero",
   "Sanchez", "Torres", "Vargas", "Vasquez", "Aguirre", "Cabrera",
   "Cardozo", "Gutierrez", "Medina", "Silva", "Suarez", "Villalba",
+  "Acosta", "Acuna", "Arce", "Arias", "Barrios", "Blanco", "Bravo",
+  "Bustos", "Caceres", "Calvo", "Campos", "Cano", "Carrizo", "Casas",
+  "Correa", "Costa", "Cruz", "Dominguez", "Escobar", "Farias",
+  "Figueroa", "Franco", "Garcia", "Gomez", "Ibarra", "Juarez", "Luna",
+  "Maldonado", "Marquez", "Miranda", "Molina", "Montoya", "Navarro",
+  "Nunez", "Ojeda", "Ortiz", "Otero", "Palacios", "Paz", "Pereyra",
+  "Ponce", "Quiroga", "Rios", "Salas", "Sosa", "Toledo", "Vera",
+  "Zamora", "Zarate", "Choque", "Condori", "Huanca", "Apaza",
+  "Chambi", "Callisaya", "Yucra", "Nina", "Quisbert", "Ticona",
+  "Colque", "Catari", "Huallpa", "Huarachi", "Larico", "Suni", "Poma",
+  "Ccama", "Ccori", "Ccanto", "Cusi", "Yupanqui", "Huaman", "Huamani",
+  "Chura", "Cahuana", "Ccallo", "Ccasa", "Sucso", "Pari", "Huaraca",
+  "Huayta", "Paucara", "Sucari", "Ccopa",
 ];
 
 const crearUsuarios = async () => {
-  const mongoUri = process.env.MONGODB_CNN_DOCKER || process.env.MONGODB_CNN;
-  if (!mongoUri) {
-    throw new Error("Debe configurar MONGODB_CNN_DOCKER o MONGODB_CNN en .env");
-  }
-
-  await mongoose.connect(mongoUri);
-
   try {
-    const usuarios = await Promise.all(
-      Array.from({ length: 300 }, async (_, indice) => {
-        const nombre = nombres[indice % nombres.length];
-        const apellido = apellidos[Math.floor(indice / nombres.length)];
-        const dominio = indice % 2 === 0 ? "gmail.com" : "hotmail.com";
-        const correo = `${nombre.toLowerCase()}.${apellido.toLowerCase()}${String(indice + 1).padStart(3, "0")}@${dominio}`;
-        const password = await bcrypt.hash("User1234!", 10);
+    await dbConection();
+    const role = await Role.findOne({ where: { rol: "USER_ROLE" } });
+    if (!role) {
+      throw new Error("No existe USER_ROLE. Ejecute primero createDocumentsForRole.js.");
+    }
 
-        return {
-          nombre: `${nombre} ${apellido}`,
-          correo,
-          password,
-          rol: "USER_ROLE",
-        };
-      }),
-    );
+    const password = await bcrypt.hash("User1234!", 10);
+    const usuarios = Array.from({ length: 300 }, (_, indice) => {
+      const nombre = nombres[indice % nombres.length];
+      const apellido = apellidos[indice % apellidos.length];
+      const dominio = indice % 2 === 0 ? "gmail.com" : "hotmail.com";
+      const correo = `${nombre.toLowerCase()}.${apellido.toLowerCase()}${String(indice + 1).padStart(3, "0")}@${dominio}`;
 
-    await Usuario.insertMany(usuarios);
-    console.log("Se crearon 300 usuarios con rol USER_ROLE.");
-    console.log("Contraseña inicial para todos los usuarios: User1234!");
+      return {
+        nombre,
+        apellido,
+        correo,
+        password,
+        roleId: role.id,
+      };
+    });
+
+    await Usuario.bulkCreate(usuarios, { ignoreDuplicates: true });
+    console.log("Se procesaron 300 usuarios con rol USER_ROLE (los correos existentes se conservan).");
+    console.log("Contraseña inicial para los usuarios nuevos: User1234!");
   } finally {
-    await mongoose.disconnect();
+    await sequelize.close();
   }
 };
 
