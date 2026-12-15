@@ -56,8 +56,38 @@ const Usuario = sequelize.define("Usuario", {
   timestamps: false,
 });
 
+const Personaje = sequelize.define("Personaje", {
+  id_personaje: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    autoIncrement: true,
+    primaryKey: true,
+  },
+  id: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    allowNull: false,
+  },
+  nombre_personaje: {
+    type: DataTypes.STRING(100),
+    allowNull: false,
+  },
+  nivel: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    allowNull: false,
+  },
+  cantidad_oro: {
+    type: DataTypes.INTEGER.UNSIGNED,
+    allowNull: false,
+  },
+}, {
+  tableName: "personajes",
+  timestamps: false,
+  indexes: [{ fields: ["id"] }],
+});
+
 Role.hasMany(Usuario, { as: "usuarios", foreignKey: { name: "roleId", field: "role_id", allowNull: false } });
 Usuario.belongsTo(Role, { as: "role", foreignKey: { name: "roleId", field: "role_id", allowNull: false } });
+Usuario.hasMany(Personaje, { as: "personajes", foreignKey: { name: "id", field: "id", allowNull: false } });
+Personaje.belongsTo(Usuario, { as: "usuario", foreignKey: { name: "id", field: "id", allowNull: false } });
 
 Usuario.prototype.toJSON = function toJSON() {
   const usuario = this.get({ plain: true });
@@ -77,4 +107,5 @@ Object.defineProperty(Usuario.prototype, "rol", {
 module.exports = {
   Role,
   Usuario,
+  Personaje,
 };

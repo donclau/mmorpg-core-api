@@ -3,7 +3,7 @@ require("dotenv").config();
 const Role = require("./models/role");
 const { dbConection, sequelize } = require("./database/config");
 
-const roles = ["ADMIN_ROLE", "USER_ROLE", "VENTAS_ROLE"];
+const roles = ["ADMIN_ROLE", "USER_ROLE"];
 
 const crearRoles = async () => {
   try {

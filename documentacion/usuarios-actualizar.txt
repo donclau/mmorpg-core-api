@@ -6,8 +6,8 @@ Endpoint
 Método: PUT
 Ruta:   /api/usuarios/:id
 
-Actualiza un usuario por su ID entero de MySQL. Actualmente no requiere
-autenticación ni autorización.
+Actualiza un usuario por su ID entero de MySQL. Requiere un JWT válido de un
+usuario activo con rol `ADMIN_ROLE`.
 
 Parámetro de ruta
 -----------------
@@ -28,7 +28,7 @@ Content-Type: application/json
 Validaciones y comportamiento
 -----------------------------
 - El ID debe ser válido; si el usuario no existe, responde 404.
-- rol es obligatorio y debe ser USER_ROLE, ADMIN_ROLE o VENTAS_ROLE; además,
+- rol es obligatorio y debe ser USER_ROLE o ADMIN_ROLE; además,
   debe estar registrado en la tabla roles.
 - No se validan de forma general los demás campos del cuerpo.
 - Si se envían nombre o apellido, deben ser cadenas no vacías; si se envían
@@ -38,7 +38,7 @@ Validaciones y comportamiento
   bcryptjs antes de actualizar.
 - role_id se actualiza a partir del rol indicado; los demás campos permitidos
   se persisten en MySQL.
-- Actualmente no se exige rol ADMIN_ROLE ni se comprueba quién hace el cambio.
+- Los usuarios sin `ADMIN_ROLE` reciben 403 Forbidden.
 
 Respuesta
 ---------
@@ -63,6 +63,8 @@ incluyen en su JSON.
 Errores
 -------
 - 400 Bad Request: ID, rol o datos de esquema inválidos.
+- 401 Unauthorized: token ausente, inválido o asociado a un usuario inactivo.
+- 403 Forbidden: el usuario autenticado no tiene rol ADMIN_ROLE.
 - 404 Not Found: el usuario dejó de existir antes de actualizarse.
 - 409 Conflict: el correo actualizado ya pertenece a otro usuario.
 - 500 Internal Server Error: fallo inesperado; la respuesta es JSON genérico

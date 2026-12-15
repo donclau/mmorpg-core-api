@@ -23,11 +23,10 @@ const usuariosGet = async (req, res, next) => {
   }
 };
 
-const usuariosPost = async (req, res, next) => {
+const crearUsuario = async (req, res, next, rolNombre) => {
   try {
-    const { nombre, apellido, correo, password, rol } = req.body;
-
-    const role = await Role.findOne({ where: { rol } });
+    const { nombre, apellido, correo, password } = req.body;
+    const role = await Role.findOne({ where: { rol: rolNombre } });
     if (!role) {
       return res.status(400).json({
         ok: false,
@@ -66,6 +65,14 @@ const usuariosPost = async (req, res, next) => {
     return next(error);
   }
 };
+
+const usuariosPost = (req, res, next) => (
+  crearUsuario(req, res, next, "USER_ROLE")
+);
+
+const usuariosAdminPost = (req, res, next) => (
+  crearUsuario(req, res, next, req.body.rol)
+);
 
 const usuariosDelete = async (req, res, next) => {
   try {
@@ -150,6 +157,7 @@ const usuariosPut = async (req, res, next) => {
 module.exports = {
   usuariosGet,
   usuariosPost,
+  usuariosAdminPost,
   usuariosDelete,
   usuariosPut,
 };

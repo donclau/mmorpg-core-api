@@ -104,6 +104,98 @@ test("creates users with 201 Created", async () => {
   assert.notEqual(Usuario.create.mock.calls[0].arguments[0].password, "secreto123");
 });
 
+test("public registration rejects ADMIN_ROLE", async () => {
+  const response = await sendRequest(app, "/api/usuarios", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      nombre: "Administrador",
+      apellido: "Prueba",
+      correo: "admin@example.com",
+      password: "secreto123",
+      rol: "ADMIN_ROLE",
+    }),
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(Role.findOne.mock.callCount(), 0);
+  assert.equal(Usuario.create.mock.callCount(), 0);
+});
+
+test("admin endpoint creates an administrator for authenticated admins", async () => {
+  Usuario.findByPk.mock.mockImplementation(async (id) => (
+    Number(id) === ADMIN_ID
+      ? { id: ADMIN_ID, estado: true, rol: "ADMIN_ROLE" }
+      : { uid: 3, correo: "new-admin@example.com" }
+  ));
+  Role.findOne.mock.mockImplementation(async () => ({ id: 1 }));
+  Usuario.findOne.mock.mockImplementation(async () => null);
+  Usuario.create.mock.mockImplementation(async () => ({ id: 3 }));
+  const token = jwt.sign({ uid: ADMIN_ID }, SECRET);
+
+  const response = await sendRequest(app, "/api/usuarios/admin", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      nombre: "Administrador",
+      apellido: "Prueba",
+      correo: "new-admin@example.com",
+      password: "secreto123",
+      rol: "ADMIN_ROLE",
+    }),
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(Usuario.create.mock.calls[0].arguments[0].roleId, 1);
+});
+
+test("admin endpoint requires an administrator token", async () => {
+  const response = await sendRequest(app, "/api/usuarios/admin", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      nombre: "Administrador",
+      apellido: "Prueba",
+      correo: "new-admin@example.com",
+      password: "secreto123",
+      rol: "ADMIN_ROLE",
+    }),
+  });
+
+  assert.equal(response.status, 401);
+  assert.equal(Usuario.create.mock.callCount(), 0);
+});
+
+test("admin endpoint rejects tokens belonging to regular users", async () => {
+  Usuario.findByPk.mock.mockImplementation(async () => ({
+    id: USER_ID,
+    estado: true,
+    rol: "USER_ROLE",
+  }));
+  const token = jwt.sign({ uid: USER_ID }, SECRET);
+
+  const response = await sendRequest(app, "/api/usuarios/admin", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      nombre: "Administrador",
+      apellido: "Prueba",
+      correo: "new-admin@example.com",
+      password: "secreto123",
+      rol: "ADMIN_ROLE",
+    }),
+  });
+
+  assert.equal(response.status, 403);
+  assert.equal(Usuario.create.mock.callCount(), 0);
+});
+
 test("returns 409 Conflict when the email already exists", async () => {
   Role.findOne.mock.mockImplementation(async () => ({ id: 3 }));
   Usuario.findOne.mock.mockImplementation(async () => ({ id: USER_ID }));
@@ -142,16 +234,56 @@ test("requires a surname when creating a user", async () => {
 
 test("returns 404 when an update target no longer exists", async () => {
   Role.findOne.mock.mockImplementation(async () => ({ id: 3 }));
-  Usuario.findByPk.mock.mockImplementation(async () => null);
+  Usuario.findByPk.mock.mockImplementation(async (id) => (
+    Number(id) === ADMIN_ID
+      ? { id: ADMIN_ID, estado: true, rol: "ADMIN_ROLE" }
+      : null
+  ));
+  const token = jwt.sign({ uid: ADMIN_ID }, SECRET);
 
   const response = await sendRequest(app, `/api/usuarios/${USER_ID}`, {
     method: "PUT",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify({ rol: "USER_ROLE" }),
   });
 
   assert.equal(response.status, 404);
   assert.equal(response.body.msg, "Usuario no encontrado");
+});
+
+test("user updates require an administrator token", async () => {
+  const response = await sendRequest(app, `/api/usuarios/${USER_ID}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ rol: "ADMIN_ROLE" }),
+  });
+
+  assert.equal(response.status, 401);
+  assert.equal(Role.findOne.mock.callCount(), 0);
+});
+
+test("regular users cannot update roles", async () => {
+  Usuario.findByPk.mock.mockImplementation(async () => ({
+    id: USER_ID,
+    estado: true,
+    rol: "USER_ROLE",
+  }));
+  const token = jwt.sign({ uid: USER_ID }, SECRET);
+
+  const response = await sendRequest(app, `/api/usuarios/${USER_ID}`, {
+    method: "PUT",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ rol: "ADMIN_ROLE" }),
+  });
+
+  assert.equal(response.status, 403);
+  assert.equal(Role.findOne.mock.callCount(), 0);
 });
 
 test("returns 404 when a delete target no longer exists", async () => {

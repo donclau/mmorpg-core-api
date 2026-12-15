@@ -10,6 +10,7 @@ class Server{
         this.port = process.env.PORT || 8080;
 
         this.usuariosPath = "/api/usuarios";
+        this.personajesPath = "/api/personajes";
         this.authPath = "/api/auth";
 
         // Middlewares: una funcion que se ejecuta antes de llamar el controlador o seguir con las ejecuciones de las peticinoes
@@ -34,6 +35,8 @@ class Server{
         this.app.use(this.authPath, require("../routes/auth"));
 
         this.app.use(this.usuariosPath, require("../routes/usuarios"));
+
+        this.app.use(this.personajesPath, require("../routes/personajes"));
 
         this.app.use(notFound);
         this.app.use(manejarErrores);

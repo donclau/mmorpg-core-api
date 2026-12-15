@@ -15,6 +15,7 @@ const {
 
 const {usuariosGet, 
     usuariosPost, 
+    usuariosAdminPost,
     usuariosDelete,
     usuariosPut,
     } = require("../controllers/usuarios");
@@ -37,6 +38,8 @@ router.get('/', [
 ], usuariosGet);
 
 router.put('/:id', [
+    validarJWT,
+    esAdminRole,
     check("id", "El ID debe ser un entero positivo").isInt({ min: 1 }),
     check("nombre")
         .optional()
@@ -59,18 +62,31 @@ router.put('/:id', [
         .isString()
         .isLength({ min: 6 })
         .withMessage("password debe tener al menos 6 caracteres"),
-    check("rol", "No es un rol valido").isIn(["USER_ROLE", "ADMIN_ROLE", "VENTAS_ROLE"]),
+    check("rol", "No es un rol valido").isIn(["USER_ROLE", "ADMIN_ROLE"]),
     validarCampos,
 ], usuariosPut);
 
-router.post('/', [
+const validarCreacionUsuario = [
     check("correo", "El correo no es valido").isEmail(),
     check("nombre", "El nombre es obligatorio").isString().trim().notEmpty(),
     check("apellido", "El apellido es obligatorio").isString().trim().notEmpty(),
     check("password", "La password debe tener al menos 6 caracteres")
         .isString()
         .isLength({min:6}),
-    check("rol", "No es un rol valido").isIn(["USER_ROLE", "ADMIN_ROLE", "VENTAS_ROLE"]),
+];
+
+router.post('/admin', [
+    validarJWT,
+    esAdminRole,
+    ...validarCreacionUsuario,
+    check("rol", "No es un rol valido").isIn(["USER_ROLE", "ADMIN_ROLE"]),
+    validarCampos,
+], usuariosAdminPost);
+
+router.post('/', [
+    ...validarCreacionUsuario,
+    check("rol", "El registro público solo permite crear usuarios USER_ROLE")
+        .equals("USER_ROLE"),
     validarCampos,
 ],  usuariosPost);
 

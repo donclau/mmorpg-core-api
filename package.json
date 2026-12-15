@@ -7,7 +7,8 @@
     "test": "node --test",
     "start": "node app.js",
     "seed:roles": "node createDocumentsForRole.js",
-    "seed:users": "node createUsers.js"
+    "seed:users": "node createUsers.js",
+    "admin:create-first": "node createFirstAdmin.js"
   },
   "keywords": [],
   "author": "",

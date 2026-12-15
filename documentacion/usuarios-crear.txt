@@ -6,7 +6,8 @@ Endpoint
 Método: POST
 Ruta:   /api/usuarios
 
-Crea un usuario. Actualmente no requiere autenticación.
+Crea un usuario normal. No requiere autenticación y siempre asigna
+`USER_ROLE`.
 
 Cuerpo de la petición
 ---------------------
@@ -26,8 +27,9 @@ Validaciones
 - nombre debe ser una cadena no vacía.
 - apellido debe ser una cadena no vacía.
 - password debe tener al menos 6 caracteres.
-- rol debe ser USER_ROLE, ADMIN_ROLE o VENTAS_ROLE y estar registrado en la
-  tabla roles.
+- rol debe ser `USER_ROLE`; `ADMIN_ROLE` se rechaza en el registro público.
+  Para crear cuentas con otros roles, un administrador autenticado debe usar
+  `POST /api/usuarios/admin`.
 - Las validaciones fallidas responden 400 Bad Request e incluyen los errores
   de express-validator.
 - correo es único en la base de datos; una colisión al persistir responde
@@ -55,6 +57,13 @@ La creación responde 201 Created.
 
 La representación JSON omite password y role_id; expone el ID entero de MySQL
 como uid.
+
+### Creación administrativa
+
+`POST /api/usuarios/admin` acepta el mismo cuerpo y además permite seleccionar
+`USER_ROLE` o `ADMIN_ROLE`. Requiere un JWT válido de un administrador activo
+en `Authorization: Bearer <JWT_ADMIN>`. Solo debe utilizarse después de
+inicializar un primer administrador mediante un proceso confiable.
 
 Al iniciar la API, se agrega automáticamente la columna `apellido` a tablas
 `usuarios` existentes que aún no la tengan. Los usuarios ya registrados
